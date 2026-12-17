@@ -13,6 +13,7 @@ export const ContactModal: React.FC<ContactModalProps> = ({ isOpen, onClose }) =
   const [mounted, setMounted] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -35,6 +36,8 @@ export const ContactModal: React.FC<ContactModalProps> = ({ isOpen, onClose }) =
       window.addEventListener("keydown", handleKeyDown);
     } else {
       document.body.style.overflow = "";
+      setErrorMessage(null);
+      setLoading(false);
     }
     return () => {
       document.body.style.overflow = "";
@@ -47,6 +50,10 @@ export const ContactModal: React.FC<ContactModalProps> = ({ isOpen, onClose }) =
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+    setErrorMessage(null);
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 10000);
 
     try {
       const res = await fetch('https://formsubmit.co/ajax/marketing@smrkonova.com', {
@@ -55,6 +62,7 @@ export const ContactModal: React.FC<ContactModalProps> = ({ isOpen, onClose }) =
           'Content-Type': 'application/json',
           'Accept': 'application/json'
         },
+        signal: controller.signal,
         body: JSON.stringify({
           _subject: `New Lead: ${formData.name.trim()} (Direct Transmission)`,
           _template: 'table',
@@ -65,26 +73,43 @@ export const ContactModal: React.FC<ContactModalProps> = ({ isOpen, onClose }) =
         }),
       });
       const result = await res.json().catch(() => ({}));
-      if (res.ok || result.success === 'true' || result.success === true) {
+      const isSuccess = res.ok && result.success !== 'false' && result.success !== false;
+
+      if (isSuccess) {
         trackFormSubmission("contact_modal", "success");
+        setSubmitted(true);
+        setFormData({ name: "", email: "", message: "" });
+        setTimeout(() => {
+          setSubmitted(false);
+          onClose();
+        }, 2400);
       } else {
         trackFormSubmission("contact_modal", "error");
+        setErrorMessage(
+          typeof result.message === "string" && result.message.trim()
+            ? result.message
+            : "Unable to send right now. Please try again or email us directly below."
+        );
       }
-    } catch {
-      // Gracefully continue even if local dev mock
+    } catch (err) {
       trackFormSubmission("contact_modal", "error");
+      const isTimeout = err instanceof DOMException && err.name === "AbortError";
+      setErrorMessage(
+        isTimeout
+          ? "Request timed out while contacting the mail server. Please retry or send via email below."
+          : "Network error while sending your message. Please retry or email us directly below."
+      );
+    } finally {
+      clearTimeout(timeoutId);
+      setLoading(false);
     }
-
-    setLoading(false);
-    setSubmitted(true);
-
-    setTimeout(() => {
-      setTimeout(() => {
-        setSubmitted(false);
-        onClose();
-      }, 2000);
-    }, 400);
   };
+
+  const mailtoHref = `mailto:marketing@smrkonova.com?subject=${encodeURIComponent(
+    `New Lead: ${formData.name.trim() || "Website Inquiry"}`
+  )}&body=${encodeURIComponent(
+    `Name: ${formData.name.trim()}\nEmail: ${formData.email.trim()}\n\nProject Brief:\n${formData.message.trim()}`
+  )}`;
 
   const modalContent = (
     <div
@@ -143,7 +168,10 @@ export const ContactModal: React.FC<ContactModalProps> = ({ isOpen, onClose }) =
                   required
                   placeholder="e.g. Alex Vance"
                   value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  onChange={(e) => {
+                    if (errorMessage) setErrorMessage(null);
+                    setFormData({ ...formData, name: e.target.value });
+                  }}
                 />
               </div>
 
@@ -155,7 +183,10 @@ export const ContactModal: React.FC<ContactModalProps> = ({ isOpen, onClose }) =
                   required
                   placeholder="alex@company.com"
                   value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                  onChange={(e) => {
+                    if (errorMessage) setErrorMessage(null);
+                    setFormData({ ...formData, email: e.target.value });
+                  }}
                 />
               </div>
 
@@ -167,12 +198,34 @@ export const ContactModal: React.FC<ContactModalProps> = ({ isOpen, onClose }) =
                   rows={4}
                   placeholder="Tell us about what you want to engineer..."
                   value={formData.message}
-                  onChange={(e) => setFormData({ ...formData, message: e.target.value })}
+                  onChange={(e) => {
+                    if (errorMessage) setErrorMessage(null);
+                    setFormData({ ...formData, message: e.target.value });
+                  }}
                 />
               </div>
 
-              <button type="submit" className="contact-submit-btn" disabled={loading}>
-                <span>{loading ? "TRANSMITTING..." : "SEND TRANSMISSION"}</span>
+              {errorMessage && (
+                <div
+                  role="alert"
+                  className="rounded-lg border border-red-400/30 bg-red-500/10 px-3.5 py-2.5 text-xs leading-relaxed text-red-200"
+                >
+                  <p>{errorMessage}</p>
+                  <a
+                    href={mailtoHref}
+                    className="mt-1.5 inline-block font-medium text-white underline underline-offset-2 hover:text-white/80"
+                  >
+                    Send directly via email app →
+                  </a>
+                </div>
+              )}
+
+              <button
+                type="submit"
+                className="contact-submit-btn disabled:opacity-60 disabled:cursor-not-allowed"
+                disabled={loading}
+              >
+                <span>{loading ? "TRANSMITTING..." : errorMessage ? "RETRY TRANSMISSION" : "SEND TRANSMISSION"}</span>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                   <line x1="5" y1="12" x2="19" y2="12" />
                   <polyline points="12 5 19 12 12 19" />
