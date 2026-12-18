@@ -57,7 +57,7 @@ export const projectsData = [
     bgText: "CRAFTING STORIES",
     bgColor: "#111111",
     theme: "dark",
-    title: "Cineartery",
+    title: "CineArtery",
     description:
       "A cinematic digital experience with a scalable architecture, designed to increase engagement and encourage loyalty.",
     image: "/images/projects/cineartery/banner.png",

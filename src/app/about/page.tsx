@@ -6,11 +6,10 @@ import Link from "next/link";
 import { trackContactButtonClick } from "@/lib/analytics";
 import { useContactModal } from "@/context/ContactModalContext";
 import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 
 if (typeof window !== "undefined") {
-    gsap.registerPlugin(ScrollTrigger, useGSAP);
+    gsap.registerPlugin(useGSAP);
 }
 
 interface TeamMember {
@@ -27,7 +26,7 @@ const teamMembers: TeamMember[] = [
     {
         id: 1,
         name: "Sahana Patil",
-        role: "Brand & Visual Designer",
+        role: "Fontend Developer",
         image: "/team/Sahana_Patil_Front_photo.png",
         x: 61,
         y: 32,
@@ -36,7 +35,7 @@ const teamMembers: TeamMember[] = [
     {
         id: 2,
         name: "Jismon J Chacko",
-        role: "Frontend Engineer",
+        role: "Sales and Marketing",
         image: "/team/Jismon_J_Chacko_Front_photo.png",
         x: 35.5,
         y: 38,
@@ -54,7 +53,7 @@ const teamMembers: TeamMember[] = [
     {
         id: 4,
         name: "Rohith E",
-        role: "Software Engineer",
+        role: "UI/UX Designer",
         image: "/team/Rohith_E_Front_photo.png",
         x: 48,
         y: 46,
@@ -63,7 +62,7 @@ const teamMembers: TeamMember[] = [
     {
         id: 5,
         name: "Manideep Chilukuri",
-        role: "Systems & Cloud Engineer",
+        role: "Full-Stack Engineer",
         image: "/team/Manideep_Chilukuri_Front_photo.png",
         x: 73,
         y: 38,
@@ -72,7 +71,7 @@ const teamMembers: TeamMember[] = [
     {
         id: 6,
         name: "Hrishikesh Romesh",
-        role: "Design Systems & UI Engineer",
+        role: "Digital Marketing ",
         image: "/team/Hrishikesh_Romesh_Front_photo.png",
         x: 82,
         y: 34,
@@ -81,7 +80,7 @@ const teamMembers: TeamMember[] = [
     {
         id: 7,
         name: "Sreesobh",
-        role: "Technology Specialist",
+        role: "Design Manager",
         image: "/team/Sreesobh_Front_photo.png",
         x: 86,
         y: 48,
@@ -237,197 +236,202 @@ export default function AboutPage() {
         // 3 units to slide 4, 2 units for guide members, 1 unit to slide 5, 2 units hold = 8 units
         const totalUnits = 8;
 
-        const tl = gsap.timeline({
-            scrollTrigger: {
-                trigger: wrapperRef.current,
-                start: "top top",
-                end: "bottom bottom",
-                scrub: 1,
-                onUpdate: (self) => {
-                    const p = self.progress * totalUnits;
-                    let slideIndex = 0;
-                    if (p < 0.7) slideIndex = 0;
-                    else if (p < 1.7) slideIndex = 1;
-                    else if (p < 2.7) slideIndex = 2;
-                    else if (p < 5.3) slideIndex = 3; // covers units 3 to 5 (The Guide & person transitions)
-                    else slideIndex = 4; // People Behind
-
-                    setActiveSlide(slideIndex);
-
-                    if (slideIndex === 3) {
-                        if (p < 3.7) setActiveGuideMemberIdx(0);
-                        else if (p < 4.4) setActiveGuideMemberIdx(1);
-                        else setActiveGuideMemberIdx(2);
-                    }
-                }
-            }
-        });
+        const tl = gsap.timeline({ paused: true });
 
         if (prefersReducedMotion) {
-            tl.to(slides, { xPercent: -100 * 3, ease: "none", duration: 3 }, 0)
-                .to(slides, { xPercent: -100 * 4, ease: "none", duration: 1 }, 5);
-            tl.to(".panorama-bg", { xPercent: -60, ease: "none", duration: 3 }, 0)
-                .to(".panorama-bg", { xPercent: -80, ease: "none", duration: 1 }, 5);
+            tl.to(".slides-track", { xPercent: -60, ease: "none", duration: 3 }, 0)
+                .to(".slides-track", { xPercent: -80, ease: "none", duration: 1 }, 5);
             tl.to({}, { duration: 2 });
-            return () => {
-                tl.kill();
-            };
+        } else {
+            gsap.set(".person-2, .person-3", { opacity: 0, x: 60 });
+            gsap.set(".person-1", { opacity: 1, x: 0 });
+
+            // 1. Move horizontally to Slide 4 (THE GUIDE) over 3 units
+            tl.to(".slides-track", {
+                xPercent: -60,
+                ease: "none",
+                duration: 3
+            }, 0);
+
+            // Slide 1 Exits:
+            tl.to(".slide1-content", {
+                x: -120,
+                opacity: 0,
+                filter: "blur(6px)",
+                ease: "power2.inOut",
+                duration: 0.9
+            }, 0);
+
+            // Slide 2 Enters:
+            tl.fromTo(".slide2-mount",
+                { x: -140, scale: 0.88, opacity: 0.2 },
+                { x: 0, scale: 1.0, opacity: 1, ease: "power2.out", duration: 0.95 },
+                0.08
+            );
+
+            tl.fromTo(".slide2-cloud-golden",
+                { x: 120, y: 30, opacity: 0.2 },
+                { x: 0, y: 0, opacity: 0.9, ease: "power2.out", duration: 0.95 },
+                0.08
+            );
+
+            tl.fromTo(".slide2-heading, .slide2-desc",
+                { x: 120, opacity: 0 },
+                { x: 0, opacity: 1, ease: "power2.out", duration: 0.9 },
+                0.1
+            );
+
+            // Slide 2 Exits:
+            tl.to(".slide2-mount", {
+                x: -120,
+                scale: 0.92,
+                opacity: 0.25,
+                ease: "power2.inOut",
+                duration: 1
+            }, 1);
+
+            tl.to(".slide2-cloud-golden", {
+                x: -120,
+                opacity: 0,
+                ease: "power2.inOut",
+                duration: 0.9
+            }, 1);
+
+            tl.to(".slide2-heading, .slide2-desc", {
+                x: -120,
+                opacity: 0,
+                ease: "power2.inOut",
+                duration: 0.9
+            }, 1);
+
+            // Slide 3 Enters:
+            tl.fromTo(".slide3-left, .slide3-sub, .slide3-right-header, .slide3-right-text, .slide3-pills",
+                { y: 50, opacity: 0 },
+                { y: 0, opacity: 1, stagger: 0.06, ease: "power2.out", duration: 0.7 },
+                1.1
+            );
+
+            // Slide 3 Exits:
+            tl.to(".slide3-left, .slide3-sub, .slide3-right-header, .slide3-right-text, .slide3-pills", {
+                y: -50,
+                opacity: 0,
+                ease: "power2.inOut",
+                duration: 0.8
+            }, 2.1);
+
+            // Slide 4 Enters:
+            tl.fromTo(".person-1",
+                { x: 80, opacity: 0 },
+                { x: 0, opacity: 1, ease: "power2.out", duration: 0.8 },
+                2.2
+            );
+
+            // 2. Guide member transitions within Slide 4 (Units 3 to 5)
+            // Person 1 -> Person 2 (Unit 3.5 to 3.9)
+            tl.to(".person-1", { opacity: 0, x: -60, ease: "power2.inOut", duration: 0.4 }, 3.5);
+            tl.fromTo(".person-2", { opacity: 0, x: 60 }, { opacity: 1, x: 0, ease: "power2.out", duration: 0.4 }, 3.7);
+
+            // Person 2 -> Person 3 (Unit 4.3 to 4.7)
+            tl.to(".person-2", { opacity: 0, x: -60, ease: "power2.inOut", duration: 0.4 }, 4.3);
+            tl.fromTo(".person-3", { opacity: 0, x: 60 }, { opacity: 1, x: 0, ease: "power2.out", duration: 0.4 }, 4.5);
+
+            // 3. Move horizontally to Slide 5 (PEOPLE BEHIND) over 1 unit (Unit 5 to 6)
+            tl.to(".slides-track", {
+                xPercent: -80,
+                ease: "none",
+                duration: 1
+            }, 5);
+
+            tl.to(".person-3", {
+                opacity: 0,
+                x: -80,
+                ease: "power2.inOut",
+                duration: 0.6
+            }, 5);
+
+            // Slide 5 Enters:
+            tl.fromTo(".slide5-title, .slide5-desc",
+                { x: -100, opacity: 0 },
+                { x: 0, opacity: 1, ease: "power2.out", duration: 0.75 },
+                5.2
+            );
+
+            tl.fromTo(".slide5-stage",
+                { x: 90, opacity: 0.3 },
+                { x: 0, opacity: 1, ease: "power2.out", duration: 0.75 },
+                5.2
+            );
+
+            // 4. Hold Slide 5 for 2 extra units so it doesn't suddenly scroll away (Unit 6 to 8)
+            tl.to({}, { duration: 2 });
         }
 
-        gsap.set(".person-2, .person-3", { opacity: 0, x: 60 });
-        gsap.set(".person-1", { opacity: 1, x: 0 });
+        // Track downward scroll in true zoomed viewport pixels (getBoundingClientRect)
+        let animId: number | null = null;
+        const updateScrollProgress = () => {
+            if (!wrapperRef.current) return;
+            const rect = wrapperRef.current.getBoundingClientRect();
+            const scrollableDistance = rect.height - window.innerHeight;
+            const progress =
+                rect.top <= 0 && scrollableDistance > 0
+                    ? Math.min(1, Math.max(0, -rect.top / scrollableDistance))
+                    : 0;
 
-        // 1. Move horizontally to Slide 4 (THE GUIDE) over 3 units
-        tl.to(slides, {
-            xPercent: -100 * 3,
-            ease: "none",
-            duration: 3
-        }, 0);
-        tl.to(".panorama-bg", {
-            xPercent: -60,
-            ease: "none",
-            duration: 3
-        }, 0);
+            tl.progress(progress);
 
-        // Slide 1 Exits:
-        tl.to(".slide1-content", {
-            x: -120,
-            opacity: 0,
-            filter: "blur(6px)",
-            ease: "power2.inOut",
-            duration: 0.9
-        }, 0);
+            const p = progress * totalUnits;
+            let slideIndex = 0;
+            if (p < 0.7) slideIndex = 0;
+            else if (p < 1.7) slideIndex = 1;
+            else if (p < 2.7) slideIndex = 2;
+            else if (p < 5.3) slideIndex = 3;
+            else slideIndex = 4;
 
-        // Slide 2 Enters:
-        tl.fromTo(".slide2-mount",
-            { x: -140, scale: 0.88, opacity: 0.2 },
-            { x: 0, scale: 1.0, opacity: 1, ease: "power2.out", duration: 0.95 },
-            0.08
-        );
+            setActiveSlide((prev) => (prev === slideIndex ? prev : slideIndex));
 
-        tl.fromTo(".slide2-cloud-golden",
-            { x: 120, y: 30, opacity: 0.2 },
-            { x: 0, y: 0, opacity: 0.9, ease: "power2.out", duration: 0.95 },
-            0.08
-        );
+            if (slideIndex === 3) {
+                const guideIdx = p < 3.7 ? 0 : p < 4.4 ? 1 : 2;
+                setActiveGuideMemberIdx((prev) => (prev === guideIdx ? prev : guideIdx));
+            }
+        };
 
-        tl.fromTo(".slide2-heading, .slide2-desc",
-            { x: 120, opacity: 0 },
-            { x: 0, opacity: 1, ease: "power2.out", duration: 0.9 },
-            0.1
-        );
+        const onScroll = () => {
+            if (animId) cancelAnimationFrame(animId);
+            animId = requestAnimationFrame(updateScrollProgress);
+        };
 
-        // Slide 2 Exits:
-        tl.to(".slide2-mount", {
-            x: -120,
-            scale: 0.92,
-            opacity: 0.25,
-            ease: "power2.inOut",
-            duration: 1
-        }, 1);
+        window.addEventListener("scroll", onScroll, { passive: true });
+        window.addEventListener("resize", updateScrollProgress);
 
-        tl.to(".slide2-cloud-golden", {
-            x: -120,
-            opacity: 0,
-            ease: "power2.inOut",
-            duration: 0.9
-        }, 1);
+        const lenis = typeof window !== "undefined" && (window as any).__lenis;
+        if (lenis) {
+            lenis.on("scroll", onScroll);
+        }
 
-        tl.to(".slide2-heading, .slide2-desc", {
-            x: -120,
-            opacity: 0,
-            ease: "power2.inOut",
-            duration: 0.9
-        }, 1);
-
-        // Slide 3 Enters:
-        tl.fromTo(".slide3-heading, .slide3-desc",
-            { y: 60, opacity: 0 },
-            { y: 0, opacity: 1, ease: "power2.out", duration: 0.9 },
-            1.1
-        );
-
-        // Slide 3 Exits:
-        tl.to(".slide3-heading, .slide3-desc", {
-            y: -60,
-            opacity: 0,
-            ease: "power2.inOut",
-            duration: 0.9
-        }, 2);
-
-        // Slide 4 Enters:
-        tl.fromTo(".person-1",
-            { x: 80, opacity: 0 },
-            { x: 0, opacity: 1, ease: "power2.out", duration: 0.8 },
-            2.2
-        );
-
-        // 2. Guide member transitions within Slide 4 (Units 3 to 5)
-        // Person 1 -> Person 2 (Unit 3.5 to 3.9)
-        tl.to(".person-1", { opacity: 0, x: -60, ease: "power2.inOut", duration: 0.4 }, 3.5);
-        tl.fromTo(".person-2", { opacity: 0, x: 60 }, { opacity: 1, x: 0, ease: "power2.out", duration: 0.4 }, 3.7);
-
-        // Person 2 -> Person 3 (Unit 4.3 to 4.7)
-        tl.to(".person-2", { opacity: 0, x: -60, ease: "power2.inOut", duration: 0.4 }, 4.3);
-        tl.fromTo(".person-3", { opacity: 0, x: 60 }, { opacity: 1, x: 0, ease: "power2.out", duration: 0.4 }, 4.5);
-
-        // 3. Move horizontally to Slide 5 (PEOPLE BEHIND) over 1 unit (Unit 5 to 6)
-        tl.to(slides, {
-            xPercent: -100 * 4,
-            ease: "none",
-            duration: 1
-        }, 5);
-        tl.to(".panorama-bg", {
-            xPercent: -80,
-            ease: "none",
-            duration: 1
-        }, 5);
-
-        tl.to(".person-3", {
-            opacity: 0,
-            x: -80,
-            ease: "power2.inOut",
-            duration: 0.6
-        }, 5);
-
-        // Slide 5 Enters:
-        tl.fromTo(".slide5-title, .slide5-desc",
-            { x: -100, opacity: 0 },
-            { x: 0, opacity: 1, ease: "power2.out", duration: 0.75 },
-            5.2
-        );
-
-        tl.fromTo(".slide5-stage",
-            { x: 90, opacity: 0.3 },
-            { x: 0, opacity: 1, ease: "power2.out", duration: 0.75 },
-            5.2
-        );
-
-        // 4. Hold Slide 5 for 2 extra units so it doesn't suddenly scroll away (Unit 6 to 8)
-        tl.to({}, { duration: 2 });
+        updateScrollProgress();
 
         return () => {
+            if (animId) cancelAnimationFrame(animId);
+            window.removeEventListener("scroll", onScroll);
+            window.removeEventListener("resize", updateScrollProgress);
+            if (lenis) {
+                lenis.off("scroll", onScroll);
+            }
             tl.kill();
         };
     }, { scope: wrapperRef });
 
-    // Click roadmap node to jump smoothly to that slide (mapped across 8 totalUnits)
-    const scrollToSlide = (index: number) => {
+    // Shared zoom-safe helper to scroll to any normalized progress [0..1]
+    const scrollToProgress = (ratio: number) => {
         const wrapper = wrapperRef.current;
         if (!wrapper) return;
 
-        const totalUnits = 8;
-        // Map 5 roadmap steps to the timeline units:
-        // Slide 0: 0, Slide 1: 1, Slide 2: 2, Slide 3: 3, Slide 4: 6
-        const targetMap = [0, 1, 2, 3, 6];
+        const rect = wrapper.getBoundingClientRect();
+        const containerTop = rect.top + window.scrollY;
+        const maxScroll = Math.max(0, rect.height - window.innerHeight);
+        const targetScroll = containerTop + maxScroll * ratio;
 
-        const containerTop = wrapper.getBoundingClientRect().top + window.scrollY;
-        const sticky = wrapper.querySelector(".sticky") as HTMLElement | null;
-        const stickyHeight = sticky ? sticky.offsetHeight : window.innerHeight;
-        const maxScroll = wrapper.offsetHeight - stickyHeight;
-        const targetScroll = containerTop + (maxScroll * (targetMap[index] / totalUnits));
-
-        const lenis = (typeof window !== "undefined" && (window as any).__lenis);
+        const lenis = typeof window !== "undefined" && (window as any).__lenis;
         if (lenis) {
             lenis.scrollTo(targetScroll);
         } else {
@@ -436,6 +440,15 @@ export default function AboutPage() {
                 behavior: "smooth"
             });
         }
+    };
+
+    // Click roadmap node to jump smoothly to that slide (mapped across 8 totalUnits)
+    const scrollToSlide = (index: number) => {
+        const totalUnits = 8;
+        // Map 5 roadmap steps to the timeline units:
+        // Slide 0: 0, Slide 1: 1, Slide 2: 2, Slide 3: 3, Slide 4: 6
+        const targetMap = [0, 1, 2, 3, 6];
+        scrollToProgress(targetMap[index] / totalUnits);
     };
 
     return (
@@ -452,28 +465,20 @@ export default function AboutPage() {
                     className="sticky top-0 w-full overflow-hidden flex flex-col justify-between bg-black"
                     style={{ height: "calc(100vh / var(--desktop-scale, 1))" }}
                 >
-                    {/* SINGLE CONTINUOUS SEAMLESS PANORAMA BACKGROUND */}
-                    <div className="panorama-bg-layer absolute inset-0 w-full h-full overflow-hidden pointer-events-none z-0">
-                        <div
-                            className="panorama-bg absolute top-0 left-0 h-full w-[500%] will-change-transform"
-                        >
-                            <Image
-                                src="/images/about/about-panorama.webp"
-                                alt="Mountain Panorama"
-                                fill
-                                priority
-                                unoptimized
-                                className="object-cover object-left"
-                            />
-                        </div>
-                    </div>
-
-                    {/* Slides Track */}
-                    <div className="flex w-max h-full relative z-10">
+                    {/* Slides Track (5 separate backgrounds aligned seamlessly across slides) */}
+                    <div className="slides-track flex w-[500%] h-full relative z-10 will-change-transform">
                         {/* ========================================================================= */}
                         {/* SLIDE 1: WHY WE CLIMB (MISSION)                                           */}
                         {/* ========================================================================= */}
-                        <div className="slide-panel relative w-[390px] md:w-[1440px] shrink-0 h-full overflow-hidden bg-transparent">
+                        <div className="slide-panel relative w-[20%] shrink-0 h-full overflow-hidden bg-black">
+                            <Image
+                                src="/images/about/about1.png"
+                                alt="Mission Mountain Background"
+                                fill
+                                priority
+                                unoptimized
+                                className="object-cover md:object-fill scale-x-[1.002] pointer-events-none select-none z-0"
+                            />
                             {/* Content Container positioned to exact Figma coordinates */}
                             <div className="slide1-content relative z-10 w-full h-full will-change-transform">
                                 {/* It is our */}
@@ -556,7 +561,15 @@ export default function AboutPage() {
                         {/* ========================================================================= */}
                         {/* SLIDE 2: THE WAY (THE PEAK)                                               */}
                         {/* ========================================================================= */}
-                        <div className="slide-panel relative w-[390px] md:w-[1440px] shrink-0 h-full overflow-hidden bg-transparent">
+                        <div className="slide-panel relative w-[20%] shrink-0 h-full overflow-hidden bg-black">
+                            <Image
+                                src="/images/about/about2.png"
+                                alt="The Peak Mountain Background"
+                                fill
+                                priority
+                                unoptimized
+                                className="object-cover md:object-fill scale-x-[1.002] pointer-events-none select-none z-0"
+                            />
                             {/* Desktop Layout - Exact Figma Specifications */}
                             <div className="hidden md:block">
                                 {/* Mountain Peak: Crisp, High-Clarity */}
@@ -701,7 +714,15 @@ export default function AboutPage() {
                         {/* ========================================================================= */}
                         {/* SLIDE 3: THE VIEW                                                         */}
                         {/* ========================================================================= */}
-                        <div className="slide-panel relative w-[390px] md:w-[1440px] shrink-0 h-full overflow-hidden bg-transparent">
+                        <div className="slide-panel relative w-[20%] shrink-0 h-full overflow-hidden bg-black">
+                            <Image
+                                src="/images/about/about3.png"
+                                alt="The View Valley Background"
+                                fill
+                                priority
+                                unoptimized
+                                className="object-cover md:object-fill scale-x-[1.002] pointer-events-none select-none z-0"
+                            />
                             {/* Content Container according to Figma specs */}
                             <div className="relative z-10 w-full h-full">
                                 {/* We are a business-forward growth studio creating long-term value */}
@@ -874,7 +895,15 @@ export default function AboutPage() {
                         {/* ========================================================================= */}
                         {/* SLIDE 4: THE GUIDE (STICKY SCROLL FOR 3 MEMBERS)                          */}
                         {/* ========================================================================= */}
-                        <div className="slide-panel relative w-[390px] md:w-[1440px] shrink-0 h-full overflow-hidden bg-transparent">
+                        <div className="slide-panel relative w-[20%] shrink-0 h-full overflow-hidden bg-black">
+                            <Image
+                                src="/images/about/about4.png"
+                                alt="The Guide Ridge Background"
+                                fill
+                                priority
+                                unoptimized
+                                className="object-cover md:object-fill scale-x-[1.002] pointer-events-none select-none z-0"
+                            />
                             {/* 3 Members Navigation at Top Right of Slide 4 (Clean Text, No Capsule Pill) */}
                             <div className="hidden md:flex absolute right-16 top-16 z-30 items-center gap-6">
                                 {guideMembers.map((member, idx) => {
@@ -885,19 +914,8 @@ export default function AboutPage() {
                                             type="button"
                                             onClick={() => {
                                                 setActiveGuideMemberIdx(idx);
-                                                const targets = [0.53, 0.68, 0.81];
-                                                const wrapper = wrapperRef.current;
-                                                if (wrapper) {
-                                                    const containerTop = wrapper.getBoundingClientRect().top + window.scrollY;
-                                                    const maxScroll = wrapper.offsetHeight - window.innerHeight;
-                                                    const targetScroll = containerTop + (maxScroll * targets[idx]);
-                                                    const lenis = (typeof window !== "undefined" && (window as any).__lenis);
-                                                    if (lenis) {
-                                                        lenis.scrollTo(targetScroll);
-                                                    } else {
-                                                        window.scrollTo({ top: targetScroll, behavior: "smooth" });
-                                                    }
-                                                }
+                                                const targets = [0.40, 0.51, 0.60];
+                                                scrollToProgress(targets[idx]);
                                             }}
                                             className={`text-[12px] tracking-[0.2em] uppercase transition-all duration-300 font-light cursor-pointer select-none ${
                                                 isCurrent
@@ -1032,7 +1050,15 @@ export default function AboutPage() {
                         {/* ========================================================================= */}
                         {/* SLIDE 5: PEOPLE BEHIND / OUR TEAM                                         */}
                         {/* ========================================================================= */}
-                        <div className="slide-panel relative w-[390px] md:w-[1440px] shrink-0 h-full overflow-hidden bg-transparent">
+                        <div className="slide-panel relative w-[20%] shrink-0 h-full overflow-hidden bg-black">
+                            <Image
+                                src="/images/about/about5.png"
+                                alt="Our Team Campsite Background"
+                                fill
+                                priority
+                                unoptimized
+                                className="object-cover md:object-fill scale-x-[1.002] pointer-events-none select-none z-0"
+                            />
                             {/* Left Side: Headline & Copy unified container */}
                             <div
                                 className="hidden md:flex flex-col absolute z-20 pointer-events-none will-change-transform"

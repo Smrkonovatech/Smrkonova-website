@@ -529,7 +529,7 @@ export default function CineArteryProjectPage() {
               {/* Bottom Copy */}
               <div className="flex flex-col items-center lg:items-end text-center lg:text-right mt-auto pt-6 lg:pt-16">
                 <p className="text-[#8e8e8e] text-[clamp(0.75rem,0.7vw+0.25rem,0.75rem)] max-w-[320px] leading-[1.65] mb-8 font-light">
-                  Cineartery now has a scalable architecture, intuitive user experience, and a premium digital presence designed to increase engagement, encourage loyalty, and adapt as the platform expands.
+                  CineArtery now has a scalable architecture, intuitive user experience, and a premium digital presence designed to increase engagement, encourage loyalty, and adapt as the platform expands.
                 </p>
                 <div className="text-[clamp(1.125rem,2.5vw+0.25rem,1.25rem)] font-bold tracking-[0.14em] text-white uppercase leading-[1.35]">
                   Creative<br />
@@ -685,7 +685,7 @@ export default function CineArteryProjectPage() {
           <div className="flex flex-col gap-8 text-[#888888] text-[clamp(11px,0.6vw+5px,14px)] font-light max-w-xl mx-auto leading-[1.8] mb-16">
             <p>
               The project was not limited to motion graphics and about<br className="hidden md:block"/>
-              building the digital experience of Cineartery.
+              building the digital experience of CineArtery.
             </p>
             <p>
               Today, the platform has a scalable technical architecture, a<br className="hidden md:block"/>

@@ -1,51 +1,132 @@
 "use client";
-import React, { useState, useEffect, useRef } from 'react';
-import { motion, useMotionValue, useSpring, useScroll, useMotionValueEvent, AnimatePresence } from 'framer-motion';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { motion, useMotionValue, useSpring, AnimatePresence } from 'framer-motion';
 import Image from 'next/image';
+import { useRouter } from 'next/navigation';
+
+const PROJECT_ROUTES = [
+  "/projects/nazr",
+  "/projects/neelachandra",
+  "/projects/hiro-guild",
+  "/projects/rayara-tamara",
+  "/projects/cineartery",
+  "/projects/reading-elf",
+];
 
 const Projects = () => {
+  const router = useRouter();
   const [isHovering, setIsHovering] = useState(false);
 
-  // Mouse tracking for custom cursor
-  const cursorX = useMotionValue(-100);
-  const cursorY = useMotionValue(-100);
-  const springX = useSpring(cursorX, { stiffness: 150, damping: 15, mass: 0.5 });
-  const springY = useSpring(cursorY, { stiffness: 150, damping: 15, mass: 0.5 });
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const [activeIndex, setActiveIndex] = useState(-1);
 
-  useEffect(() => {
-    const handleMouseMove = (e) => {
-      cursorX.set(e.clientX - 64); // 64 is half of 128px (w-32)
-      cursorY.set(e.clientY - 64);
-    };
+  // Mouse tracking for custom cursor (coordinates in stageRef's local layout space)
+  const cursorX = useMotionValue(0);
+  const cursorY = useMotionValue(0);
+  const springX = useSpring(cursorX, { stiffness: 180, damping: 20, mass: 0.5 });
+  const springY = useSpring(cursorY, { stiffness: 180, damping: 20, mass: 0.5 });
 
-    window.addEventListener("mousemove", handleMouseMove);
-    return () => window.removeEventListener("mousemove", handleMouseMove);
+  const centerCursor = useCallback(() => {
+    if (!stageRef.current) return;
+    cursorX.set(stageRef.current.offsetWidth / 2);
+    cursorY.set(stageRef.current.offsetHeight / 2);
   }, [cursorX, cursorY]);
 
-  const containerRef = useRef(null);
-  const { scrollYProgress } = useScroll({
-    target: containerRef,
-    offset: ["start start", "end end"]
-  });
-  const [activeIndex, setActiveIndex] = useState(0);
+  useEffect(() => {
+    centerCursor();
+    const handleResize = () => {
+      if (!isHovering) {
+        centerCursor();
+      }
+    };
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, [centerCursor, isHovering]);
 
-  useMotionValueEvent(scrollYProgress, "change", (latest) => {
-    if (latest < 0.14) {
-      setActiveIndex(-1);
-    } else if (latest < 0.28) {
-      setActiveIndex(0);
-    } else if (latest < 0.42) {
-      setActiveIndex(1);
-    } else if (latest < 0.56) {
-      setActiveIndex(2);
-    } else if (latest < 0.70) {
-      setActiveIndex(3);
-    } else if (latest < 0.84) {
-      setActiveIndex(4);
-    } else {
-      setActiveIndex(5);
+  useEffect(() => {
+    if (activeIndex >= 0 && !isHovering) {
+      centerCursor();
     }
-  });
+  }, [activeIndex, isHovering, centerCursor]);
+
+  const handleStageMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!stageRef.current) return;
+    const rect = stageRef.current.getBoundingClientRect();
+    const scaleX = rect.width / stageRef.current.offsetWidth || 1;
+    const scaleY = rect.height / stageRef.current.offsetHeight || 1;
+    cursorX.set((e.clientX - rect.left) / scaleX);
+    cursorY.set((e.clientY - rect.top) / scaleY);
+    if (!isHovering) setIsHovering(true);
+  };
+
+  const handleStageMouseLeave = () => {
+    setIsHovering(false);
+    centerCursor();
+  };
+
+  const handleStageClick = () => {
+    const targetRoute = PROJECT_ROUTES[activeIndex];
+    if (targetRoute) {
+      router.push(targetRoute);
+    }
+  };
+
+  useEffect(() => {
+    let animId: number | null = null;
+
+    const updateProgress = () => {
+      if (!containerRef.current) return;
+      const rect = containerRef.current.getBoundingClientRect();
+      const viewportHeight = window.innerHeight;
+      const scrollableDistance = rect.height - viewportHeight;
+
+      let latest = 0;
+      if (rect.top <= 0 && scrollableDistance > 0) {
+        latest = Math.min(1, Math.max(0, -rect.top / scrollableDistance));
+      }
+
+      let nextIndex = 5;
+      if (latest < 0.107) {
+        nextIndex = -1;
+      } else if (latest < 0.266) {
+        nextIndex = 0;
+      } else if (latest < 0.425) {
+        nextIndex = 1;
+      } else if (latest < 0.584) {
+        nextIndex = 2;
+      } else if (latest < 0.743) {
+        nextIndex = 3;
+      } else if (latest < 0.902) {
+        nextIndex = 4;
+      }
+      setActiveIndex((prev) => (prev === nextIndex ? prev : nextIndex));
+    };
+
+    const onScroll = () => {
+      if (animId) cancelAnimationFrame(animId);
+      animId = requestAnimationFrame(updateProgress);
+    };
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", updateProgress);
+
+    const lenis = typeof window !== "undefined" && (window as any).__lenis;
+    if (lenis) {
+      lenis.on("scroll", onScroll);
+    }
+
+    updateProgress();
+
+    return () => {
+      if (animId) cancelAnimationFrame(animId);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", updateProgress);
+      if (lenis) {
+        lenis.off("scroll", onScroll);
+      }
+    };
+  }, []);
 
   const [isMobile, setIsMobile] = useState(false);
 
@@ -62,10 +143,23 @@ const Projects = () => {
     <div
       ref={containerRef}
       className="w-full relative"
-      style={{ height: isMobile ? "1400vh" : "calc(1000vh / var(--desktop-scale, 1))" }}
+      style={{ height: isMobile ? "870vh" : "calc(830vh / var(--desktop-scale, 1))" }}
     >
       <div
-        className="sticky top-0 w-full overflow-hidden"
+        ref={stageRef}
+        onMouseEnter={() => setIsHovering(true)}
+        onMouseMove={handleStageMouseMove}
+        onMouseLeave={handleStageMouseLeave}
+        onClick={handleStageClick}
+        role={activeIndex >= 0 ? "link" : undefined}
+        tabIndex={activeIndex >= 0 ? 0 : undefined}
+        onKeyDown={(e) => {
+          if (activeIndex >= 0 && (e.key === "Enter" || e.key === " ")) {
+            e.preventDefault();
+            handleStageClick();
+          }
+        }}
+        className={`sticky top-0 w-full overflow-hidden ${activeIndex >= 0 ? "cursor-pointer" : ""}`}
         style={{ height: isMobile ? "100dvh" : "calc(100vh / var(--desktop-scale, 1))" }}
       >
         <AnimatePresence>
@@ -75,13 +169,11 @@ const Projects = () => {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.8 }}
+              transition={{ duration: 0.45 }}
               className="absolute inset-0 flex items-center justify-center font-sans"
               style={{
                 background: 'radial-gradient(104.83% 101.86% at 51.9% 100%, #FE1B97 0%, #FE1B97 60%, #E6007E 100%)'
               }}
-              onMouseEnter={() => setIsHovering(true)}
-              onMouseLeave={() => setIsHovering(false)}
             >
               {/* Giant Background Text */}
               <div className="absolute top-[25%] sm:top-[28%] md:top-[30%] left-1/2 -translate-x-1/2 -translate-y-1/2 w-full flex items-center justify-center pointer-events-none select-none z-0">
@@ -103,7 +195,7 @@ const Projects = () => {
                   <motion.div
                     initial={{ opacity: 0, y: 50, scale: 0.95 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
-                    transition={{ duration: 1, type: "spring", delay: 0.3 }}
+                    transition={{ duration: 0.7, type: "spring", delay: 0.1 }}
                     className="relative w-[96%] sm:w-[100%] md:w-[110%] z-30 drop-shadow-2xl md:-ml-[10%]"
                   >
                     <Image
@@ -121,7 +213,7 @@ const Projects = () => {
                   <motion.div
                     initial={{ opacity: 0, x: 50 }}
                     animate={{ opacity: 1, x: 0 }}
-                    transition={{ duration: 0.8, delay: 0.7 }}
+                    transition={{ duration: 0.55, delay: 0.22 }}
                     className="flex flex-col"
                   >
                     {/* Logo */}
@@ -148,7 +240,7 @@ const Projects = () => {
               <motion.div
                 initial={{ opacity: 0, y: 30 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.8, delay: 0.9 }}
+                transition={{ duration: 0.55, delay: 0.32 }}
                 className="absolute bottom-4 md:bottom-10 left-6 right-6 md:left-12 md:right-12 flex flex-col md:flex-row justify-between items-start md:items-end z-20 gap-3 md:gap-8"
               >
                 <div className="text-[9px] md:text-xs tracking-widest text-white/70 uppercase font-bold">
@@ -170,12 +262,7 @@ const Projects = () => {
               </motion.div>
 
               {/* Bottom Curve Image */}
-              <motion.div
-                initial={{ y: "100%", opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                transition={{ duration: 1, delay: 0.6, ease: "easeOut" }}
-                className="absolute bottom-0 left-0 w-full h-auto z-1 pointer-events-none"
-              >
+              <div className="absolute bottom-0 left-0 w-full h-auto z-1 pointer-events-none">
                 <Image
                   src="/images/project/nazr/bottom.svg"
                   alt="Bottom curve"
@@ -183,7 +270,7 @@ const Projects = () => {
                   height={300}
                   className="w-full h-auto"
                 />
-              </motion.div>
+              </div>
             </motion.div>
           )}
 
@@ -193,13 +280,11 @@ const Projects = () => {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.8 }}
+              transition={{ duration: 0.45 }}
               className="absolute inset-0 flex flex-col justify-end font-sans"
               style={{
                 background: 'radial-gradient(104.83% 101.86% at 51.9% 100%, #FFA700 0%, #FF7F00 82.43%, #CC5200 100%)'
               }}
-              onMouseEnter={() => setIsHovering(true)}
-              onMouseLeave={() => setIsHovering(false)}
             >
               {/* Giant Background Text */}
               <div className="absolute top-[30%] left-1/2 -translate-x-1/2 -translate-y-1/2 w-full flex items-center justify-center pointer-events-none select-none z-0">
@@ -218,7 +303,7 @@ const Projects = () => {
                   <motion.div
                     initial={{ opacity: 0, y: 50, scale: 0.95 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
-                    transition={{ duration: 1, type: "spring", delay: 0.3 }}
+                    transition={{ duration: 0.7, type: "spring", delay: 0.1 }}
                     className="relative w-[100%] md:w-[110%] z-30 drop-shadow-2xl md:-ml-[10%]"
                   >
                     <Image
@@ -236,7 +321,7 @@ const Projects = () => {
                   <motion.div
                     initial={{ opacity: 0, x: 50 }}
                     animate={{ opacity: 1, x: 0 }}
-                    transition={{ duration: 0.8, delay: 0.7 }}
+                    transition={{ duration: 0.55, delay: 0.22 }}
                     className="flex flex-col"
                   >
                     {/* Logo */}
@@ -252,7 +337,7 @@ const Projects = () => {
 
                     {/* Paragraph */}
                     <p className="text-sm font-medium leading-relaxed text-white/90 max-w-md">
-                      A custom-built platform designed with dual-user architecture, gamification logic, and reward-driven engagement systems to increase user retention and activity.
+                      A complete brand transformation—from an established construction company known through word of mouth to a business with the brand identity, Webflow website, and Google Search visibility to be discovered by its next generation of customers.
                     </p>
                   </motion.div>
                 </div>
@@ -262,21 +347,21 @@ const Projects = () => {
               <motion.div
                 initial={{ opacity: 0, y: 30 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.8, delay: 0.9 }}
+                transition={{ duration: 0.55, delay: 0.32 }}
                 className="absolute bottom-4 md:bottom-10 left-6 right-6 md:left-12 md:right-12 flex flex-col md:flex-row justify-between items-start md:items-end z-20 gap-3 md:gap-8"
               >
                 <div className="text-[9px] md:text-xs tracking-widest text-white/70 uppercase font-bold">
-                  CONSTRUCTION COMPANY IN BENGALURU
+                  REAL ESTATE CONSTRUCTION | BENGALURU
                 </div>
 
-                <div className="flex gap-6 md:gap-16">
+                <div className="flex gap-4 sm:gap-6 md:gap-14">
                   {[
-                    { value: "72%", label: "higher\nengagement" },
-                    { value: "4X", label: "higher\nengagement" },
-                    { value: "60%", label: "higher\nengagement" }
+                    { value: "8-STEP SYSTEM", label: "Discovery to\nActivation" },
+                    { value: "GMB & SEO", label: "Restored online\nvisibility" },
+                    { value: "4 PLATFORMS", label: "Brand, Webflow,\nGMB & Backend" }
                   ].map((stat, i) => (
                     <div key={i} className="flex flex-col">
-                      <span className="text-lg md:text-2xl font-bold text-white mb-0.5 md:mb-1 leading-none">{stat.value}</span>
+                      <span className="text-[14px] sm:text-[15px] md:text-2xl font-bold text-white mb-1 leading-none">{stat.value}</span>
                       <span className="text-[9px] md:text-xs text-white/60 whitespace-pre-line leading-tight">{stat.label}</span>
                     </div>
                   ))}
@@ -284,12 +369,7 @@ const Projects = () => {
               </motion.div>
 
               {/* Bottom Curve Image */}
-              <motion.div
-                initial={{ y: "100%", opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                transition={{ duration: 1, delay: 0.6, ease: "easeOut" }}
-                className="absolute bottom-0 left-0 w-full h-auto z-1 pointer-events-none"
-              >
+              <div className="absolute bottom-0 left-0 w-full h-auto z-1 pointer-events-none">
                 <Image
                   src="/images/project/neelachandra/bottom.svg"
                   alt="Bottom curve"
@@ -297,7 +377,7 @@ const Projects = () => {
                   height={300}
                   className="w-full h-auto"
                 />
-              </motion.div>
+              </div>
             </motion.div>
           )}
 
@@ -307,13 +387,11 @@ const Projects = () => {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.8 }}
+              transition={{ duration: 0.45 }}
               className="absolute inset-0 flex items-center justify-center font-sans"
               style={{
                 background: 'radial-gradient(104.83% 101.86% at 51.9% 100%, #1E1E1E 0%, #1E1E1E 82.43%, #121212 100%)'
               }}
-              onMouseEnter={() => setIsHovering(true)}
-              onMouseLeave={() => setIsHovering(false)}
             >
               {/* Giant Background Text */}
               <div className="absolute top-[30%] left-1/2 -translate-x-1/2 -translate-y-1/1 w-full flex items-center justify-center pointer-events-none select-none z-0">
@@ -334,7 +412,7 @@ const Projects = () => {
                     <motion.div
                       initial={{ opacity: 0, y: 50 }}
                       animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.9, type: "spring", delay: 0.3 }}
+                      transition={{ duration: 0.65, type: "spring", delay: 0.1 }}
                       className="relative z-30 drop-shadow-2xl"
                     >
                       <Image
@@ -351,7 +429,7 @@ const Projects = () => {
                     <motion.div
                       initial={{ opacity: 0, x: 20 }}
                       animate={{ opacity: 1, x: 0 }}
-                      transition={{ duration: 0.9, delay: 0.5, type: "spring" }}
+                      transition={{ duration: 0.65, delay: 0.2, type: "spring" }}
                       className="absolute left-[91%] top-[16%] w-[45.6%] z-20 pointer-events-none"
                     >
                       <Image
@@ -370,7 +448,7 @@ const Projects = () => {
                   <motion.div
                     initial={{ opacity: 0, x: 50 }}
                     animate={{ opacity: 1, x: 0 }}
-                    transition={{ duration: 0.8, delay: 0.7 }}
+                    transition={{ duration: 0.55, delay: 0.22 }}
                     className="flex flex-col"
                   >
                     {/* Logo */}
@@ -386,7 +464,7 @@ const Projects = () => {
 
                     {/* Paragraph */}
                     <p className="text-xs sm:text-sm font-medium leading-relaxed text-white/90 max-w-md">
-                      A custom-built platform designed with dual-user architecture, gamification logic, and reward-driven engagement systems to increase user retention and activity.
+                      A custom-built task marketplace designed with dual-user architecture, gamification logic, and progression systems—turning a rough product vision into a structured mobile app experience built from first principles.
                     </p>
                   </motion.div>
                 </div>
@@ -396,21 +474,21 @@ const Projects = () => {
               <motion.div
                 initial={{ opacity: 0, y: 30 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.8, delay: 0.9 }}
+                transition={{ duration: 0.55, delay: 0.32 }}
                 className="absolute bottom-4 md:bottom-10 left-6 right-6 md:left-12 md:right-12 flex flex-col md:flex-row justify-between items-start md:items-end z-20 gap-3 md:gap-8"
               >
                 <div className="text-[9px] md:text-xs tracking-widest text-white/70 uppercase font-bold">
-                  CONSTRUCTION COMPANY IN BENGALURU
+                  GAMIFIED TASK MARKETPLACE | PRODUCT DESIGN
                 </div>
 
-                <div className="flex gap-6 md:gap-16">
+                <div className="flex gap-4 sm:gap-6 md:gap-14">
                   {[
-                    { value: "72%", label: "higher\nengagement" },
-                    { value: "4X", label: "higher\nengagement" },
-                    { value: "60%", label: "higher\nengagement" }
+                    { value: "DUAL-USER", label: "Two distinct\nuser journeys" },
+                    { value: "8 DISCIPLINES", label: "Research to\nDesign System" },
+                    { value: "4 PILLARS", label: "App Design, UX,\nStrategy & Research" }
                   ].map((stat, i) => (
                     <div key={i} className="flex flex-col">
-                      <span className="text-lg md:text-2xl font-bold text-white mb-0.5 md:mb-1 leading-none">{stat.value}</span>
+                      <span className="text-[14px] sm:text-[15px] md:text-2xl font-bold text-white mb-1 leading-none">{stat.value}</span>
                       <span className="text-[9px] md:text-xs text-white/60 whitespace-pre-line leading-tight">{stat.label}</span>
                     </div>
                   ))}
@@ -418,12 +496,7 @@ const Projects = () => {
               </motion.div>
 
               {/* Bottom Curve Image */}
-              <motion.div
-                initial={{ y: "100%", opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                transition={{ duration: 1, delay: 0.6, ease: "easeOut" }}
-                className="absolute bottom-0 left-0 w-full h-auto z-1 pointer-events-none"
-              >
+              <div className="absolute bottom-0 left-0 w-full h-auto z-1 pointer-events-none">
                 <Image
                   src="/images/project/hiro/bottom.svg"
                   alt="Bottom curve"
@@ -431,7 +504,7 @@ const Projects = () => {
                   height={300}
                   className="w-full h-auto"
                 />
-              </motion.div>
+              </div>
             </motion.div>
           )}
 
@@ -441,13 +514,11 @@ const Projects = () => {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.8 }}
+              transition={{ duration: 0.45 }}
               className="absolute inset-0 flex items-center justify-center font-sans"
               style={{
                 background: 'radial-gradient(104.83% 101.86% at 51.9% 100%, #606016 0%, #606016 82.43%, #2B2D12 100%)'
               }}
-              onMouseEnter={() => setIsHovering(true)}
-              onMouseLeave={() => setIsHovering(false)}
             >
               {/* Giant Background Text */}
               <div className="absolute top-[30%] left-1/2 -translate-x-1/2 -translate-y-1/2 w-full flex items-center justify-center pointer-events-none select-none z-0">
@@ -468,7 +539,7 @@ const Projects = () => {
                     <motion.div
                       initial={{ opacity: 0, y: 40 }}
                       animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.9, type: "spring", delay: 0.3 }}
+                      transition={{ duration: 0.65, type: "spring", delay: 0.1 }}
                       className="absolute left-0 top-0 w-[67.75%] h-[70.71%] z-20 drop-shadow-2xl"
                     >
                       <Image
@@ -485,7 +556,7 @@ const Projects = () => {
                     <motion.div
                       initial={{ opacity: 0, y: 50 }}
                       animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.9, delay: 0.5, type: "spring" }}
+                      transition={{ duration: 0.65, delay: 0.2, type: "spring" }}
                       className="absolute left-[7.49%] top-[37.37%] w-[92.51%] h-[62.63%] z-30 drop-shadow-2xl"
                     >
                       <Image
@@ -504,7 +575,7 @@ const Projects = () => {
                   <motion.div
                     initial={{ opacity: 0, x: 50 }}
                     animate={{ opacity: 1, x: 0 }}
-                    transition={{ duration: 0.8, delay: 0.7 }}
+                    transition={{ duration: 0.55, delay: 0.22 }}
                     className="flex flex-col"
                   >
                     {/* Logo */}
@@ -520,7 +591,7 @@ const Projects = () => {
 
                     {/* Paragraph */}
                     <p className="text-xs sm:text-sm font-medium leading-relaxed text-white/90 max-w-md">
-                      A custom-built platform designed with dual-user architecture, gamification logic, and reward-driven engagement systems to increase user retention and activity.
+                      A heritage-inspired South Indian dining experience rooted in Karnataka’s traditions—translating temple-inspired hospitality, ancient copper heritage, and artisanal visual language across every physical and digital touchpoint.
                     </p>
                   </motion.div>
                 </div>
@@ -530,21 +601,21 @@ const Projects = () => {
               <motion.div
                 initial={{ opacity: 0, y: 30 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.8, delay: 0.9 }}
+                transition={{ duration: 0.55, delay: 0.32 }}
                 className="absolute bottom-4 md:bottom-10 left-6 right-6 md:left-12 md:right-12 flex flex-col md:flex-row justify-between items-start md:items-end z-20 gap-3 md:gap-8"
               >
                 <div className="text-[9px] md:text-xs tracking-widest text-white/70 uppercase font-bold">
-                  CONSTRUCTION COMPANY IN BENGALURU
+                  HERITAGE RESTAURANT | KARNATAKA
                 </div>
 
-                <div className="flex gap-6 md:gap-16">
+                <div className="flex gap-4 sm:gap-6 md:gap-14">
                   {[
-                    { value: "72%", label: "higher\nengagement" },
-                    { value: "4X", label: "higher\nengagement" },
-                    { value: "60%", label: "higher\nengagement" }
+                    { value: "8 PILLARS", label: "Identity, Signage\n& Collateral" },
+                    { value: "8 COLOURS", label: "Copper, Stone &\nLotus Palette" },
+                    { value: "4 PLATFORMS", label: "Website, Shopify,\nFlutter & Backend" }
                   ].map((stat, i) => (
                     <div key={i} className="flex flex-col">
-                      <span className="text-lg md:text-2xl font-bold text-white mb-0.5 md:mb-1 leading-none">{stat.value}</span>
+                      <span className="text-[14px] sm:text-[15px] md:text-2xl font-bold text-white mb-1 leading-none">{stat.value}</span>
                       <span className="text-[9px] md:text-xs text-white/60 whitespace-pre-line leading-tight">{stat.label}</span>
                     </div>
                   ))}
@@ -552,12 +623,7 @@ const Projects = () => {
               </motion.div>
 
               {/* Bottom Curve Image */}
-              <motion.div
-                initial={{ y: "100%", opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                transition={{ duration: 1, delay: 0.6, ease: "easeOut" }}
-                className="absolute bottom-0 left-0 w-full h-auto z-1 pointer-events-none"
-              >
+              <div className="absolute bottom-0 left-0 w-full h-auto z-1 pointer-events-none">
                 <Image
                   src="/images/project/rayara/bottom.svg"
                   alt="Bottom curve"
@@ -565,7 +631,7 @@ const Projects = () => {
                   height={300}
                   className="w-full h-auto"
                 />
-              </motion.div>
+              </div>
             </motion.div>
           )}
 
@@ -575,13 +641,11 @@ const Projects = () => {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.8 }}
+              transition={{ duration: 0.45 }}
               className="absolute inset-0 flex items-center justify-center font-sans"
               style={{
                 background: 'radial-gradient(104.83% 101.86% at 51.9% 100%, #2D2D2D 0%, #181818 82.43%, #161616 100%)'
               }}
-              onMouseEnter={() => setIsHovering(true)}
-              onMouseLeave={() => setIsHovering(false)}
             >
               {/* Giant Background Text */}
               <div className="absolute top-[30%] left-1/2 -translate-x-1/2 -translate-y-1/2 w-full flex items-center justify-center pointer-events-none select-none z-0">
@@ -601,7 +665,7 @@ const Projects = () => {
                   <motion.div
                     initial={{ opacity: 0, scale: 0.8, rotate: -10 }}
                     animate={{ opacity: 1, scale: 1, rotate: 0 }}
-                    transition={{ duration: 1, type: "spring", delay: 0.3 }}
+                    transition={{ duration: 0.7, type: "spring", delay: 0.1 }}
                     className="absolute w-[65%] sm:w-[70%] md:w-[90%] z-20 drop-shadow-2xl"
                   >
                     <Image
@@ -617,7 +681,7 @@ const Projects = () => {
                   <motion.div
                     initial={{ opacity: 0, y: 50, scale: 0 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
-                    transition={{ duration: 0.6, type: "spring", delay: 0.5 }}
+                    transition={{ duration: 0.45, type: "spring", delay: 0.18 }}
                     className="absolute w-[16%] md:w-[18%] left-[2%] md:left-[5%] top-[15%] md:top-[25%] z-10 drop-shadow-xl"
                   >
                     <Image src="/images/project/cine/gallery.png" alt="Gallery" width={200} height={200} className="w-full h-auto" />
@@ -627,7 +691,7 @@ const Projects = () => {
                   <motion.div
                     initial={{ opacity: 0, x: -50, scale: 0 }}
                     animate={{ opacity: 1, x: 0, scale: 1 }}
-                    transition={{ duration: 0.6, type: "spring", delay: 0.6 }}
+                    transition={{ duration: 0.45, type: "spring", delay: 0.24 }}
                     className="absolute w-[18%] md:w-[20%] left-[5%] md:left-[10%] top-[40%] md:top-[45%] z-[15] drop-shadow-xl"
                   >
                     <Image src="/images/project/cine/book.png" alt="Book" width={200} height={200} className="w-full h-auto" />
@@ -637,7 +701,7 @@ const Projects = () => {
                   <motion.div
                     initial={{ opacity: 0, y: 50, scale: 0 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
-                    transition={{ duration: 0.6, type: "spring", delay: 0.7 }}
+                    transition={{ duration: 0.45, type: "spring", delay: 0.3 }}
                     className="absolute w-[20%] md:w-[22%] left-[25%] md:left-[30%] bottom-[10%] md:bottom-[15%] z-30 drop-shadow-xl"
                   >
                     <Image src="/images/project/cine/camera.png" alt="Camera" width={200} height={200} className="w-full h-auto" />
@@ -647,7 +711,7 @@ const Projects = () => {
                   <motion.div
                     initial={{ opacity: 0, x: 50, scale: 0 }}
                     animate={{ opacity: 1, x: 0, scale: 1 }}
-                    transition={{ duration: 0.6, type: "spring", delay: 0.8 }}
+                    transition={{ duration: 0.45, type: "spring", delay: 0.36 }}
                     className="absolute w-[20%] md:w-[22%] right-[10%] md:right-[20%] bottom-[12%] md:bottom-[20%] z-10 drop-shadow-xl"
                   >
                     <Image src="/images/project/cine/video.png" alt="Video" width={200} height={200} className="w-full h-auto" />
@@ -659,7 +723,7 @@ const Projects = () => {
                   <motion.div
                     initial={{ opacity: 0, x: 50 }}
                     animate={{ opacity: 1, x: 0 }}
-                    transition={{ duration: 0.8, delay: 0.7 }}
+                    transition={{ duration: 0.55, delay: 0.22 }}
                     className="flex flex-col"
                   >
                     {/* Logo */}
@@ -675,7 +739,7 @@ const Projects = () => {
 
                     {/* Paragraph */}
                     <p className="text-xs sm:text-sm font-medium leading-relaxed text-white/90 max-w-md">
-                      A custom-built platform designed with dual-user architecture, gamification logic, and reward-driven engagement systems to increase user retention and activity.
+                      Creative technology for entertainment—a cinematic digital platform built with Next.js, GSAP motion choreography, and scalable architecture to elevate creative collaboration and strengthen user engagement.
                     </p>
                   </motion.div>
                 </div>
@@ -685,21 +749,21 @@ const Projects = () => {
               <motion.div
                 initial={{ opacity: 0, y: 30 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.8, delay: 0.9 }}
+                transition={{ duration: 0.55, delay: 0.32 }}
                 className="absolute bottom-4 md:bottom-10 left-6 right-6 md:left-12 md:right-12 flex flex-col md:flex-row justify-between items-start md:items-end z-20 gap-3 md:gap-8"
               >
                 <div className="text-[9px] md:text-xs tracking-widest text-white/70 uppercase font-bold">
-                  CONSTRUCTION COMPANY IN BENGALURU
+                  MEDIA &amp; ENTERTAINMENT PLATFORM
                 </div>
 
-                <div className="flex gap-6 md:gap-16">
+                <div className="flex gap-4 sm:gap-6 md:gap-14">
                   {[
-                    { value: "72%", label: "higher\nengagement" },
-                    { value: "4X", label: "higher\nengagement" },
-                    { value: "60%", label: "higher\nengagement" }
+                    { value: "9 CAPABILITIES", label: "Cinematic Web\n& Motion Design" },
+                    { value: "NEXT.JS + GSAP", label: "Scalable motion\narchitecture" },
+                    { value: "4 PLATFORMS", label: "Website, Shopify,\nFlutter & Backend" }
                   ].map((stat, i) => (
                     <div key={i} className="flex flex-col">
-                      <span className="text-lg md:text-2xl font-bold text-white mb-0.5 md:mb-1 leading-none">{stat.value}</span>
+                      <span className="text-[14px] sm:text-[15px] md:text-2xl font-bold text-white mb-1 leading-none">{stat.value}</span>
                       <span className="text-[9px] md:text-xs text-white/60 whitespace-pre-line leading-tight">{stat.label}</span>
                     </div>
                   ))}
@@ -707,12 +771,7 @@ const Projects = () => {
               </motion.div>
 
               {/* Bottom Curve Image */}
-              <motion.div
-                initial={{ y: "100%", opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                transition={{ duration: 1, delay: 0.6, ease: "easeOut" }}
-                className="absolute bottom-0 left-0 w-full h-auto z-1 pointer-events-none"
-              >
+              <div className="absolute bottom-0 left-0 w-full h-auto z-1 pointer-events-none">
                 <Image
                   src="/images/project/cine/bottom.svg"
                   alt="Bottom curve"
@@ -720,7 +779,7 @@ const Projects = () => {
                   height={300}
                   className="w-full h-auto"
                 />
-              </motion.div>
+              </div>
             </motion.div>
           )}
 
@@ -730,13 +789,11 @@ const Projects = () => {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.8 }}
+              transition={{ duration: 0.45 }}
               className="absolute inset-0 flex items-center justify-center font-sans"
               style={{
                 background: 'radial-gradient(104.83% 101.86% at 51.9% 100%, #E0CEBB 0%, #73706B 82.43%, #59524E 100%)'
               }}
-              onMouseEnter={() => setIsHovering(true)}
-              onMouseLeave={() => setIsHovering(false)}
             >
               {/* Giant Background Text */}
               <div className="absolute top-[30%] left-1/2 -translate-x-1/2 -translate-y-1/2 w-full flex items-center justify-center pointer-events-none select-none z-0">
@@ -757,7 +814,7 @@ const Projects = () => {
                     <motion.div
                       initial={{ opacity: 0, y: 40 }}
                       animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.9, type: "spring", delay: 0.3 }}
+                      transition={{ duration: 0.65, type: "spring", delay: 0.1 }}
                       className="absolute left-[3.29%] top-0 w-[96.71%] h-[99.91%] z-20 drop-shadow-2xl"
                     >
                       <Image
@@ -774,7 +831,7 @@ const Projects = () => {
                     <motion.div
                       initial={{ opacity: 0, y: 50 }}
                       animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.9, delay: 0.5, type: "spring" }}
+                      transition={{ duration: 0.65, delay: 0.2, type: "spring" }}
                       className="absolute left-0 top-[36.67%] w-[37.65%] h-[63.33%] z-30 drop-shadow-2xl"
                     >
                       <Image
@@ -793,7 +850,7 @@ const Projects = () => {
                   <motion.div
                     initial={{ opacity: 0, x: 50 }}
                     animate={{ opacity: 1, x: 0 }}
-                    transition={{ duration: 0.8, delay: 0.7 }}
+                    transition={{ duration: 0.55, delay: 0.22 }}
                     className="flex flex-col"
                   >
                     {/* Logo */}
@@ -809,7 +866,7 @@ const Projects = () => {
 
                     {/* Paragraph */}
                     <p className="text-xs sm:text-sm font-medium leading-relaxed text-white/90 max-w-md">
-                      A custom-built platform designed with dual-user architecture, gamification logic, and reward-driven engagement systems to increase user retention and activity.
+                      Turning a mother and son’s dream into a magical children’s library—translating an original child’s drawing into a cohesive brand, illustrations, custom website, and digital ecosystem built to spark young imaginations.
                     </p>
                   </motion.div>
                 </div>
@@ -819,33 +876,28 @@ const Projects = () => {
               <motion.div
                 initial={{ opacity: 0, y: 30 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.8, delay: 0.9 }}
+                transition={{ duration: 0.55, delay: 0.32 }}
                 className="absolute bottom-4 md:bottom-10 left-6 right-6 md:left-12 md:right-12 flex flex-col md:flex-row justify-between items-start md:items-end z-20 gap-3 md:gap-8"
               >
                 <div className="text-[9px] md:text-xs tracking-widest text-white/70 uppercase font-bold">
-                  CONSTRUCTION COMPANY IN BENGALURU
+                  CHILDREN&apos;S LIBRARY | EDUCATION
                 </div>
 
-                <div className="flex gap-6 md:gap-16">
+                <div className="flex gap-4 sm:gap-6 md:gap-14">
                   {[
-                    { value: "72%", label: "higher\nengagement" },
-                    { value: "4X", label: "higher\nengagement" },
-                    { value: "60%", label: "higher\nengagement" }
+                    { value: "3 MONTHS", label: "From vision\nto launch" },
+                    { value: "4 PLATFORMS", label: "Website, Social,\nGMB & Ads" },
+                    { value: "FULL BRAND", label: "Logo, Storybooks\n& Digital Ecosystem" }
                   ].map((stat, i) => (
                     <div key={i} className="flex flex-col">
-                      <span className="text-lg md:text-2xl font-bold text-white mb-0.5 md:mb-1 leading-none">{stat.value}</span>
+                      <span className="text-[14px] sm:text-[15px] md:text-2xl font-bold text-white mb-1 leading-none">{stat.value}</span>
                       <span className="text-[9px] md:text-xs text-white/60 whitespace-pre-line leading-tight">{stat.label}</span>
                     </div>
                   ))}
                 </div>
               </motion.div>
               {/* Bottom Curve Image */}
-              <motion.div
-                initial={{ y: "100%", opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                transition={{ duration: 1, delay: 0.6, ease: "easeOut" }}
-                className="absolute bottom-0 left-0 w-full h-auto z-1 pointer-events-none"
-              >
+              <div className="absolute bottom-0 left-0 w-full h-auto z-1 pointer-events-none">
                 <Image
                   src="/images/project/reading/bottom.svg"
                   alt="Bottom curve"
@@ -853,28 +905,30 @@ const Projects = () => {
                   height={300}
                   className="w-full h-auto"
                 />
-              </motion.div>
+              </div>
             </motion.div>
           )}
         </AnimatePresence>
 
-        {/* Custom Glass Cursor */}
+        {/* Centered / Cursor-Following Glass "See More" Button */}
         <motion.div
-          initial={{ scale: 0.8, opacity: 0 }}
+          initial={false}
           animate={{
-            scale: isHovering ? 1 : 0.8,
-            opacity: isHovering ? 1 : 0
+            scale: activeIndex >= 0 ? (isHovering ? 1 : 0.94) : 0.8,
+            opacity: activeIndex >= 0 ? 1 : 0,
           }}
-          transition={{ duration: 0.3, ease: "easeOut" }}
+          transition={{ duration: 0.25, ease: "easeOut" }}
           style={{
             x: springX,
             y: springY,
           }}
-          className="fixed top-0 left-0 w-32 h-32 rounded-full border border-white/40 bg-white/10 backdrop-blur-md shadow-[0_8px_32px_0_rgba(255,255,255,0.15)] pointer-events-none z-[100] hidden md:flex items-center justify-center text-white"
+          className="absolute top-0 left-0 z-[100] pointer-events-none"
         >
-          <span className="text-[12px] font-bold tracking-widest text-center uppercase leading-tight">
-            See<br />More
-          </span>
+          <div className="-translate-x-1/2 -translate-y-1/2 w-24 h-24 md:w-32 md:h-32 rounded-full border border-white/40 bg-white/10 backdrop-blur-md shadow-[0_8px_32px_0_rgba(255,255,255,0.15)] flex items-center justify-center text-white">
+            <span className="text-[11px] md:text-[12px] font-bold tracking-widest text-center uppercase leading-tight">
+              See<br />More
+            </span>
+          </div>
         </motion.div>
       </div>
     </div>

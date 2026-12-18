@@ -36,17 +36,17 @@ interface EventItem {
 const EVENTS_DATA: EventItem[] = [
   {
     id: "hospex-2026",
-    month: "MAR",
-    day: "15",
+    month: "SEP",
+    day: "24–26",
     year: "2026",
     category: "Healthcare",
-    subCategory: "Keynote Talk",
-    title: "Hospex 2026 Kochi: Architecture of Critical Care & Hospital Operating Systems",
-    timeLocation: "Lulu Bolgatty International Convention Centre, Kochi • 10:30 AM IST",
+    subCategory: "Event Recap",
+    title: "HOSPEX Healthcare Expo 2026, Kochi",
+    timeLocation: "Chakolas Pavilion, Kochi, Kerala",
     cityTag: "Kochi, IN",
     description:
-      "SMRKONOVA presented at Kerala's premier healthcare technology summit, demonstrating zero-latency ICU telemetry, deterministic medical alert protocols, and clinician-first digital hospital workflows.",
-    image: "/images/industries/healthcare/banner.jpg",
+      "Three days with Kerala's hospital owners, doctors and biomedical teams, listening to where healthcare growth gets stuck.",
+    image: "/Events/hospex-booth-team.webp",
     featured: true,
   },
   {
@@ -172,8 +172,8 @@ export default function EventsPage() {
             {/* Spotlight Image Visual Column */}
             <div className="relative w-full lg:w-[58%] min-h-[340px] sm:min-h-[420px] lg:min-h-[540px] bg-[#171717] overflow-hidden">
               <Image
-                src="/images/industries/healthcare/banner.jpg"
-                alt="Hospex 2026 Kochi - Architecture of Critical Care"
+                src="/Events/hospex-booth-team.webp"
+                alt="Smrkonova and SmrkoMed team at HOSPEX Healthcare Expo 2026, Kochi"
                 fill
                 priority
                 className="object-cover object-center"
@@ -185,7 +185,7 @@ export default function EventsPage() {
               <div className="absolute top-6 left-6 z-10">
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-black/60 backdrop-blur-md border border-white/20 text-white rounded text-[11px] font-mono uppercase tracking-wider">
                   <Sparkles className="w-3 h-3 text-emerald-400" />
-                  Keynote Spotlight
+                  Event Recap
                 </span>
               </div>
             </div>
@@ -194,33 +194,33 @@ export default function EventsPage() {
             <div className="w-full lg:w-[42%] bg-[#FFFFFF] p-6 sm:p-8 md:p-12 flex flex-col justify-between">
               <div className="space-y-4">
                 <h2 className="font-sans font-light text-[24px] sm:text-[28px] md:text-[30px] leading-[1.2] tracking-[-0.75px] text-[#000000]">
-                  Hospex 2026 Kochi: Architecture of Critical Care &amp; Hospital Operating Systems
+                  HOSPEX Healthcare Expo 2026, Kochi
                 </h2>
 
                 <p className="font-sans font-normal text-[13px] sm:text-[14px] leading-[23px] text-[#525252]">
-                  SMRKONOVA presented at Kerala's premier healthcare technology summit, demonstrating zero-latency ICU telemetry, deterministic medical alert protocols, and clinician-first digital hospital workflows.
+                  Three days with Kerala&apos;s hospital owners, doctors and biomedical teams, listening to where healthcare growth gets stuck.
                 </p>
 
-                {/* Technical Node Specs Box */}
+                {/* Event Meta Specs Box */}
                 <div className="bg-[#FAFAFA] border border-[#F5F5F5] rounded-[12px] p-4 space-y-3">
                   <div className="flex items-start gap-3">
                     <span className="w-2.5 h-2.5 rounded-full bg-[#171717] mt-1 shrink-0" />
                     <span className="font-sans font-medium text-[12px] leading-[16px] text-[#262626]">
-                      Keynote &amp; Live Architecture Deployment
+                      Event Recap • Healthcare
                     </span>
                   </div>
 
                   <div className="flex items-center gap-3 text-[#525252]">
                     <Calendar className="w-3.5 h-3.5 text-[#A3A3A3] shrink-0" />
                     <span className="font-sans font-medium text-[12px] leading-[16px]">
-                      March 15, 2026 • 10:30 AM IST
+                      24–26 September 2026
                     </span>
                   </div>
 
                   <div className="flex items-start gap-3 text-[#525252]">
                     <MapPin className="w-3.5 h-3.5 text-[#A3A3A3] shrink-0 mt-0.5" />
                     <span className="font-sans font-medium text-[12px] leading-[16px]">
-                      Lulu Bolgatty International Convention Centre, Kochi
+                      Chakolas Pavilion, Kochi, Kerala
                     </span>
                   </div>
                 </div>
@@ -232,7 +232,7 @@ export default function EventsPage() {
                   href="/events/hospex-2026"
                   className="inline-flex items-center gap-2 px-5 py-3 bg-[#000000] text-[#FFFFFF] rounded-[4px] shadow-[0px_1px_2px_rgba(0,0,0,0.05)] hover:bg-[#222222] transition-colors font-sans font-medium text-[12px] leading-[16px] tracking-[0.3px]"
                 >
-                  <span>View details</span>
+                  <span>Read the recap</span>
                   <ArrowUpRight className="w-3.5 h-3.5 text-[#FFFFFF]" />
                 </Link>
 

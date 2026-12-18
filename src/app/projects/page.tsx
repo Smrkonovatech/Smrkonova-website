@@ -192,7 +192,7 @@ export default function ProjectsPage() {
             </div>
           </Link>
 
-          {/* CARD 5: Cineartery (Clapperboard breakout) */}
+          {/* CARD 5: CineArtery (Clapperboard breakout) */}
           <Link
             href="/projects/cineartery"
             className="group relative block w-full max-w-[345px] h-[374px] mx-auto transition-transform duration-300 hover:-translate-y-1 overflow-visible"
@@ -216,7 +216,7 @@ export default function ProjectsPage() {
               >
                 <Image
                   src="/cineartery.png"
-                  alt="Cineartery"
+                  alt="CineArtery"
                   fill
                   unoptimized
                   className="object-contain"
@@ -227,7 +227,7 @@ export default function ProjectsPage() {
             {/* Bottom Bar: Title on Left, Subtitle on Right (2 Lines) */}
             <div className="absolute bottom-[26px] left-[28px] right-[28px] flex items-end justify-between z-20">
               <h2 className="text-white text-[35px] font-extrabold leading-[42px] font-sans tracking-tight drop-shadow-[0_2px_12px_rgba(0,0,0,0.3)]">
-                Cineartery
+                CineArtery
               </h2>
               <p className="text-[#212121] text-[12px] font-light leading-[15px] font-sans text-right">
                 Creative<br />Collaboration

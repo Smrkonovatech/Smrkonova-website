@@ -16,8 +16,11 @@ export default function HiroGuildProjectPage() {
         <div className="hidden xl:flex flex-col w-[220px] shrink-0 justify-between py-12">
           <div>
             <h4 className="text-[clamp(10px,0.8vw+2px,12px)] text-gray-500 font-bold uppercase tracking-widest mb-3">CASE STUDY 1</h4>
-            <div className="w-20 h-auto">
-              <img src="/images/projects/hiro-guild/logo.svg" alt="Hiro Guild Logo" className="w-full h-full object-contain" />
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 shrink-0">
+                <img src="/images/projects/hiro-guild/logo.svg" alt="Hiro Guild Logo" className="w-full h-full object-contain" />
+              </div>
+              <h2 className="text-[clamp(14px,0.8vw+5px,18px)] font-bold tracking-widest uppercase text-white">HIRO GUILD</h2>
             </div>
           </div>
 
@@ -85,8 +88,11 @@ export default function HiroGuildProjectPage() {
         <div className="xl:hidden w-full flex flex-wrap gap-8 mt-6 pb-12">
           <div className="w-full">
             <h4 className="text-[clamp(10px,0.8vw+2px,12px)] text-gray-500 font-bold uppercase tracking-widest mb-3">CASE STUDY 1</h4>
-            <div className="w-24 h-auto">
-              <img src="/images/projects/hiro-guild/logo.svg" alt="Hiro Guild Logo" className="w-full h-full object-contain" />
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 shrink-0">
+                <img src="/images/projects/hiro-guild/logo.svg" alt="Hiro Guild Logo" className="w-full h-full object-contain" />
+              </div>
+              <h2 className="text-[clamp(14px,0.8vw+5px,18px)] font-bold tracking-widest uppercase text-white">HIRO GUILD</h2>
             </div>
           </div>
           <div className="flex gap-8 flex-wrap">
